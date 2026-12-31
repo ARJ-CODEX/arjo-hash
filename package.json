@@ -1,0 +1,59 @@
+{
+  "author": "A.R.J",
+  "build": {
+    "appId": "dev.arj.arjo-hash",
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**",
+      "assets/icon-*.png",
+      "assets/arj-*.webp",
+      "package.json",
+      "LICENSE",
+      "GUIDE.md"
+    ],
+    "linux": {
+      "category": "Utility",
+      "icon": "assets/icon-512.png",
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "maintainer": "A.R.J <ARJ-CODEX@users.noreply.github.com>"
+    },
+    "productName": "ARJO Hash",
+    "afterPack": "scripts/after-pack.js",
+    "deb": {
+      "depends": [
+        "libgtk-3-0 | libgtk-3-0t64",
+        "libnotify4",
+        "libnss3",
+        "libxss1",
+        "libxtst6",
+        "xdg-utils",
+        "libatspi2.0-0 | libatspi2.0-0t64",
+        "libdrm2",
+        "libgbm1",
+        "libasound2 | libasound2t64"
+      ]
+    }
+  },
+  "description": "ARJO Hash: offline hash and checksum studio for Linux \u2014 MD5, SHA-1/2/3, BLAKE2, HMAC, batch folders and sums-file verification.",
+  "devDependencies": {
+    "electron": "33.4.11",
+    "electron-builder": "^24.13.3"
+  },
+  "license": "SEE LICENSE IN LICENSE",
+  "main": "main.js",
+  "name": "arjo-hash",
+  "private": true,
+  "scripts": {
+    "dist:linux": "umask 022 && electron-builder --linux AppImage deb --x64",
+    "icons": "python3 scripts/generate-icons.py",
+    "start": "electron .",
+    "test": "node --test tests/*.test.js",
+    "test:smoke": "ARJO_HASH_SMOKE=1 xvfb-run -a electron . --no-sandbox --disable-gpu"
+  },
+  "version": "1.0.0",
+  "homepage": "https://arj-apps.pages.dev"
+}

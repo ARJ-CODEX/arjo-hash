@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>ARJO Hash</title>
+<link rel="icon" href="../assets/icon-64.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <button id="menuBtn" class="icon-btn" aria-label="Open menu" aria-expanded="false" title="Menu (M)">&#9776;</button>
+  <img class="brand-icon" src="../assets/icon-64.png" alt="">
+  <div class="brand-text">
+    <h1>ARJO Hash</h1>
+    <p id="statusLine">Checksums and HMAC, on this device only</p>
+  </div>
+  <label class="check head-check" title="Show digests in uppercase"><input id="uppercaseToggle" type="checkbox"> A-F</label>
+</header>
+
+<div id="backdrop" class="backdrop" hidden></div>
+<aside id="drawer" class="drawer" aria-label="Menu">
+  <div class="drawer-head">
+    <img class="brand-icon" src="../assets/icon-64.png" alt="">
+    <strong>ARJO Hash</strong>
+    <button id="drawerClose" class="icon-btn" aria-label="Close menu">&#10005;</button>
+  </div>
+  <nav class="drawer-nav">
+    <button data-view="file" class="nav-item is-active">File</button>
+    <button data-view="text" class="nav-item">Text</button>
+    <button data-view="batch" class="nav-item">Batch folder</button>
+    <button data-view="verify" class="nav-item">Verify sums file</button>
+    <button data-view="compare" class="nav-item">Compare</button>
+    <button data-view="history" class="nav-item">History</button>
+    <button data-view="guide" class="nav-item">Guide</button>
+  </nav>
+  <div class="arj-menu-foot">
+    <nav class="arj-links" aria-label="A.R.J links"><a href="https://github.com/ARJ-CODEX" target="_blank" rel="noopener noreferrer" aria-label="A.R.J on GitHub" title="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a><a href="https://arj-apps.pages.dev" target="_blank" rel="noopener noreferrer" aria-label="A.R.J apps" title="A.R.J apps"><img src="../assets/arj-home.webp" alt=""></a><a href="https://arj-donate.pages.dev" target="_blank" rel="noopener noreferrer" aria-label="Support A.R.J" title="Support A.R.J"><img src="../assets/arj-donate.webp" alt=""></a></nav>
+    <p class="arj-copy">&copy; A.R.J</p>
+  </div>
+</aside>
+
+<main id="main">
+  <!-- FILE -->
+  <section id="view-file" class="view is-active" aria-label="Hash files">
+    <h2>Hash files</h2>
+    <p class="muted">Files are streamed in 1 MiB chunks, so even a multi-gigabyte file uses little memory. Pick several algorithms and they are all computed in one pass. MD5 and SHA-1 are included for compatibility checks only.</p>
+    <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="Choose files or drop them here">
+      <p><strong>Drop files here</strong> or click to choose</p>
+      <p class="muted" id="dropHint">Nothing is uploaded. Hashing happens locally.</p>
+    </div>
+    <fieldset class="panel">
+      <legend>Algorithms</legend>
+      <div id="fileAlgos" class="algo-grid"></div>
+    </fieldset>
+    <div class="panel">
+      <label class="check"><input id="fileHmacOn" type="checkbox"> Also compute HMAC (keyed hash)</label>
+      <div id="fileHmacFields" class="hmac-fields" hidden>
+        <label>Key <input id="fileHmacKey" type="password" maxlength="8192" autocomplete="off" placeholder="HMAC key (never stored)"></label>
+        <label>Key format
+          <select id="fileHmacEnc">
+            <option value="utf8">Text (UTF-8)</option>
+            <option value="hex">Hex</option>
+            <option value="base64">Base64</option>
+          </select>
+        </label>
+        <label>HMAC algorithm <select id="fileHmacAlgo" class="algo-select"></select></label>
+        <button id="fileHmacShow" class="btn btn-ghost btn-small" type="button">Show key</button>
+      </div>
+    </div>
+    <div class="panel">
+      <label>Expected digest (optional — paste one to check a match)
+        <input id="fileExpected" type="text" maxlength="512" autocomplete="off" spellcheck="false" placeholder="e.g. e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855">
+      </label>
+      <p id="fileExpectedHint" class="muted"></p>
+    </div>
+    <div class="form-actions">
+      <button id="filePickBtn" class="btn btn-primary">Choose files&hellip;</button>
+      <button id="fileCancelBtn" class="btn btn-danger" hidden>Cancel</button>
+      <button id="fileExportBtn" class="btn btn-ghost" disabled>Export report&hellip;</button>
+      <select id="fileExportFormat" aria-label="Report format">
+        <option value="txt">Text report</option>
+        <option value="json">JSON</option>
+        <option value="csv">CSV</option>
+        <option value="sums">Sums file</option>
+      </select>
+    </div>
+    <div id="fileProgressWrap" class="progress-wrap" hidden>
+      <progress id="fileProgress" max="100" value="0"></progress>
+      <p id="fileProgressText" class="muted"></p>
+    </div>
+    <p id="fileError" class="error" role="alert"></p>
+    <div id="fileResults" class="card-list" aria-label="File hash results"></div>
+  </section>
+
+  <!-- TEXT -->
+  <section id="view-text" class="view" aria-label="Hash text">
+    <h2>Hash text</h2>
+    <p class="muted">Type or paste text. Digests update as you type. The text itself is never stored or sent anywhere.</p>
+    <div class="panel">
+      <label>Text <textarea id="textInput" rows="7" maxlength="5000000" placeholder="Type or paste text to hash&hellip;" spellcheck="false"></textarea></label>
+      <div class="form-row">
+        <label>Input format
+          <select id="textEncoding">
+            <option value="utf8">Text (UTF-8)</option>
+            <option value="utf16le">Text (UTF-16LE)</option>
+            <option value="hex">Hex bytes</option>
+            <option value="base64">Base64 bytes</option>
+          </select>
+        </label>
+        <p id="textStats" class="muted"></p>
+      </div>
+      <div class="form-actions">
+        <button id="textFromClipboard" class="btn btn-ghost">Use clipboard</button>
+        <button id="textClear" class="btn btn-ghost">Clear</button>
+        <button id="textExportBtn" class="btn btn-ghost" disabled>Export report&hellip;</button>
+      </div>
+    </div>
+    <fieldset class="panel">
+      <legend>Algorithms</legend>
+      <div id="textAlgos" class="algo-grid"></div>
+    </fieldset>
+    <div class="panel">
+      <label class="check"><input id="textHmacOn" type="checkbox"> Also compute HMAC (keyed hash)</label>
+      <div id="textHmacFields" class="hmac-fields" hidden>
+        <label>Key <input id="textHmacKey" type="password" maxlength="8192" autocomplete="off" placeholder="HMAC key (never stored)"></label>
+        <label>Key format
+          <select id="textHmacEnc">
+            <option value="utf8">Text (UTF-8)</option>
+            <option value="hex">Hex</option>
+            <option value="base64">Base64</option>
+          </select>
+        </label>
+        <label>HMAC algorithm <select id="textHmacAlgo" class="algo-select"></select></label>
+        <button id="textHmacShow" class="btn btn-ghost btn-small" type="button">Show key</button>
+      </div>
+      <label>Expected digest (optional)
+        <input id="textExpected" type="text" maxlength="512" autocomplete="off" spellcheck="false" placeholder="Paste a digest to check for a match">
+      </label>
+      <p id="textExpectedHint" class="muted"></p>
+    </div>
+    <p id="textError" class="error" role="alert"></p>
+    <div id="textResults" class="card-list" aria-label="Text hash results"></div>
+  </section>
+
+  <!-- BATCH -->
+  <section id="view-batch" class="view" aria-label="Hash a folder">
+    <h2>Batch folder</h2>
+    <p class="muted">Hash every file in a folder with one algorithm, find duplicates, and export a standard sums file others can verify. Symlinked folders are not followed.</p>
+    <div class="panel">
+      <div class="form-row">
+        <label>Algorithm <select id="batchAlgo" class="algo-select"></select></label>
+        <label>File name pattern (optional, e.g. *.iso; *.zip)
+          <input id="batchPattern" type="text" maxlength="200" autocomplete="off" placeholder="All files">
+        </label>
+      </div>
+      <label class="check"><input id="batchRecursive" type="checkbox" checked> Include subfolders</label>
+      <label class="check"><input id="batchHidden" type="checkbox"> Include hidden files and folders</label>
+      <p id="batchFolder" class="muted">No folder chosen yet.</p>
+      <div class="form-actions">
+        <button id="batchPickBtn" class="btn btn-primary">Choose folder and hash&hellip;</button>
+        <button id="batchCancelBtn" class="btn btn-danger" hidden>Cancel</button>
+        <button id="batchExportBtn" class="btn btn-ghost" disabled>Export&hellip;</button>
+        <select id="batchExportFormat" aria-label="Batch export format">
+          <option value="sums">Sums file</option>
+          <option value="txt">Text report</option>
+          <option value="json">JSON</option>
+          <option value="csv">CSV</option>
+        </select>
+      </div>
+    </div>
+    <div id="batchProgressWrap" class="progress-wrap" hidden>
+      <progress id="batchProgress" max="100" value="0"></progress>
+      <p id="batchProgressText" class="muted"></p>
+    </div>
+    <p id="batchError" class="error" role="alert"></p>
+    <p id="batchSummary" class="summary-line"></p>
+    <div id="batchDuplicates"></div>
+    <div id="batchResults" class="card-list" aria-label="Batch results"></div>
+  </section>
+
+  <!-- VERIFY -->
+  <section id="view-verify" class="view" aria-label="Verify a sums file">
+    <h2>Verify sums file</h2>
+    <p class="muted">Open a checksum file (.sha256, .md5, SHA256SUMS&hellip;) and ARJO Hash re-hashes every listed file next to it. GNU and BSD formats are supported, including paths with spaces.</p>
+    <div class="panel">
+      <label>Assume this algorithm when a digest length is ambiguous
+        <select id="verifyAlgo" class="algo-select"></select>
+      </label>
+      <p class="muted">A 64-digit digest could be SHA-256, SHA3-256 or BLAKE2s-256; the length alone cannot tell. BSD-style lines name their algorithm and are never ambiguous.</p>
+      <p id="verifyFile" class="muted">No sums file chosen yet.</p>
+      <div class="form-actions">
+        <button id="verifyPickBtn" class="btn btn-primary">Choose sums file and verify&hellip;</button>
+        <button id="verifyCancelBtn" class="btn btn-danger" hidden>Cancel</button>
+        <button id="verifyExportBtn" class="btn btn-ghost" disabled>Export report&hellip;</button>
+        <select id="verifyExportFormat" aria-label="Verify export format">
+          <option value="txt">Text report</option>
+          <option value="json">JSON</option>
+          <option value="csv">CSV</option>
+        </select>
+      </div>
+    </div>
+    <div id="verifyProgressWrap" class="progress-wrap" hidden>
+      <progress id="verifyProgress" max="100" value="0"></progress>
+      <p id="verifyProgressText" class="muted"></p>
+    </div>
+    <p id="verifyError" class="error" role="alert"></p>
+    <p id="verifySummary" class="summary-line"></p>
+    <div id="verifyMalformed"></div>
+    <div id="verifyResults" class="card-list" aria-label="Verify results"></div>
+  </section>
+
+  <!-- COMPARE -->
+  <section id="view-compare" class="view" aria-label="Compare">
+    <h2>Compare</h2>
+    <div class="panel">
+      <h3>Two digests</h3>
+      <label>Digest A <input id="cmpA" type="text" maxlength="512" autocomplete="off" spellcheck="false" placeholder="Paste first digest"></label>
+      <label>Digest B <input id="cmpB" type="text" maxlength="512" autocomplete="off" spellcheck="false" placeholder="Paste second digest"></label>
+      <p id="cmpVerdict" class="summary-line"></p>
+    </div>
+    <div class="panel">
+      <h3>Two files</h3>
+      <p class="muted">Both files are hashed with SHA-256 and SHA3-256 in one streamed pass each. Equal digests mean identical contents.</p>
+      <div class="form-actions">
+        <button id="cmpPickBtn" class="btn btn-primary">Choose two files&hellip;</button>
+        <button id="cmpCancelBtn" class="btn btn-danger" hidden>Cancel</button>
+      </div>
+      <div id="cmpProgressWrap" class="progress-wrap" hidden>
+        <progress id="cmpProgress" max="100" value="0"></progress>
+        <p id="cmpProgressText" class="muted"></p>
+      </div>
+      <p id="cmpError" class="error" role="alert"></p>
+      <p id="cmpFileVerdict" class="summary-line"></p>
+      <div id="cmpResults" class="card-list" aria-label="Compare results"></div>
+    </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section id="view-history" class="view" aria-label="History">
+    <h2>History</h2>
+    <p class="muted">Recent file, batch and verify results kept on this device: file names and digests only. Hashed text and HMAC keys are never stored.</p>
+    <div class="form-actions">
+      <button id="historyClearBtn" class="btn btn-danger">Clear history</button>
+    </div>
+    <p id="historyCount" class="muted count-line"></p>
+    <div id="historyList" class="card-list" aria-label="History items"></div>
+  </section>
+
+  <!-- GUIDE -->
+  <section id="view-guide" class="view guide" aria-label="Guide">
+    <h2>Guide</h2>
+    <h3>What ARJO Hash does</h3>
+    <p>ARJO Hash computes cryptographic checksums (hashes) of files and text, verifies checksum files, compares files and digests, and computes keyed HMACs. Everything runs locally and offline: no accounts, no analytics, no network requests. The three round links at the bottom open in your browser only when you click them.</p>
+    <h3>Algorithms</h3>
+    <p>MD5, SHA-1, SHA-224, SHA-256, SHA-384, SHA-512, SHA3-224, SHA3-256, SHA3-384, SHA3-512, BLAKE2s-256 and BLAKE2b-512. MD5 and SHA-1 are broken for security purposes and are included only so you can check old checksum files; for anything new prefer SHA-256, SHA3-256 or BLAKE2.</p>
+    <h3>Hashing files</h3>
+    <p>Drop files onto the File view or choose them with the button. Files are read in 1 MiB chunks and every selected algorithm is computed in the same single pass, so a 10 GB file hashes with the same small memory use as a text file. If a file changes while it is being hashed, the result is discarded and you are told, rather than being shown a digest of a torn read. Paste an expected digest and ARJO Hash tells you which algorithm it could belong to and whether it matches. Note that digest length alone cannot distinguish SHA-256 from SHA3-256 or BLAKE2s-256 (all 64 hex digits).</p>
+    <h3>Text</h3>
+    <p>Type or paste text, or switch the input format to hex or Base64 bytes. UTF-16LE is available for matching tools that hash Windows-style text. Digests update as you type.</p>
+    <h3>Batch folder</h3>
+    <p>Hash every file in a folder (optionally only names matching a pattern such as <code>*.iso</code>), see duplicate files grouped by identical digest, and export a standard sums file. Up to 10,000 files per batch. Symlinked folders are not followed, so link loops cannot hang the scan; symlinked files are hashed through their target.</p>
+    <h3>Verifying a sums file</h3>
+    <p>Choose a checksum file such as <code>SHA256SUMS</code>. Entries are resolved relative to the folder containing the sums file, exactly like the GNU tools. Both GNU format (<code>hex&nbsp;&nbsp;path</code>, with <code>*path</code> for binary) and BSD format (<code>SHA256 (path) = hex</code>) are understood, including paths with spaces and escaped newlines. Each file is reported as OK, mismatch, missing or error, and lines that cannot be parsed are listed rather than silently skipped.</p>
+    <h3>HMAC</h3>
+    <p>Turn on HMAC in the File or Text view and enter a key as text, hex or Base64. The key is used in memory for that computation only: it is never stored, logged or included in exported reports.</p>
+    <h3>Exporting</h3>
+    <p>Reports can be saved as plain text, JSON or CSV, and file/batch results also as a GNU-format sums file that standard tools can verify. A report is only reported as saved after it has been written and its size checked.</p>
+    <h3>Keyboard shortcuts</h3>
+    <ul>
+      <li><kbd>M</kbd> &mdash; open / close the menu</li>
+      <li><kbd>1</kbd>&hellip;<kbd>7</kbd> &mdash; switch view (File, Text, Batch, Verify, Compare, History, Guide)</li>
+      <li><kbd>Esc</kbd> &mdash; close menu or dialog; cancel is always a button while a job runs</li>
+    </ul>
+    <h3>Privacy</h3>
+    <p>Settings and history (file names and digests only) live in one local file in your user data folder with owner-only permissions. Hashed text and HMAC keys are never written to disk.</p>
+  </section>
+</main>
+
+<div id="confirmModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+  <div class="modal-card">
+    <h2 id="confirmTitle">Are you sure?</h2>
+    <p id="confirmText"></p>
+    <div class="form-actions">
+      <button id="confirmYes" class="btn btn-danger">Yes</button>
+      <button id="confirmNo" class="btn btn-ghost">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div id="toastRegion" class="toast-region" aria-live="polite"></div>
+
+<footer class="arj-footer">
+  <nav class="arj-links" aria-label="A.R.J links"><a href="https://github.com/ARJ-CODEX" target="_blank" rel="noopener noreferrer" aria-label="A.R.J on GitHub" title="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a><a href="https://arj-apps.pages.dev" target="_blank" rel="noopener noreferrer" aria-label="A.R.J apps" title="A.R.J apps"><img src="../assets/arj-home.webp" alt=""></a><a href="https://arj-donate.pages.dev" target="_blank" rel="noopener noreferrer" aria-label="Support A.R.J" title="Support A.R.J"><img src="../assets/arj-donate.webp" alt=""></a></nav>
+  <p class="arj-copy">&copy; A.R.J</p>
+</footer>
+<script src="core.js"></script>
+<script src="renderer.js"></script>
+</body>
+</html>
